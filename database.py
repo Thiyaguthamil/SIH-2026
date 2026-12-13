@@ -803,6 +803,175 @@ def get_state_officer_dashboard():
         "counsellor_workload": counsellor_workload
     }
 
+def get_assigned_counsellor_for_victim(victim_id):
+    """Get the active assigned counsellor's details for a specific victim."""
+    conn = connect_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT c.user_id, c.name, c.phone, c.email, c.qualification,
+               c.specialization, c.experience, c.district, c.state,
+               a.assigned_date, a.status as assignment_status
+        FROM assignments a
+        JOIN users c ON a.counsellor_id = c.user_id
+        WHERE a.victim_id = ? AND a.status = 'ACTIVE'
+        ORDER BY a.assigned_date DESC
+        LIMIT 1
+    """, (victim_id,))
+    row = cur.fetchone()
+    conn.close()
+    if row:
+        return dict(row)
+    return None
+
+# ================= VICTIM WELLBEING (STATE OFFICER OVERSIGHT) =================
+
+def get_victim_wellbeing_overview():
+    """Return all victims with their latest distress score, level, trend, and assigned counsellor."""
+    conn = connect_db()
+    cur = conn.cursor()
+
+    cur.execute("SELECT user_id, name, case_id, state, district FROM users WHERE role = 'victim' ORDER BY name ASC")
+    victims = [dict(r) for r in cur.fetchall()]
+
+    cur.execute("""
+        SELECT a.victim_id, a.counsellor_id, c.name as counsellor_name
+        FROM assignments a
+        LEFT JOIN users c ON a.counsellor_id = c.user_id
+        WHERE a.status = 'ACTIVE'
+    """)
+    assignment_map = {}
+    for row in cur.fetchall():
+        row = dict(row)
+        assignment_map[row["victim_id"]] = row
+
+    for v in victims:
+        uid = v["user_id"]
+        assign = assignment_map.get(uid)
+        if assign:
+            v["assigned_counsellor"] = assign["counsellor_name"] or assign["counsellor_id"]
+            v["counsellor_id"] = assign["counsellor_id"]
+        else:
+            v["assigned_counsellor"] = None
+            v["counsellor_id"] = None
+
+        cur.execute("""
+            SELECT distress_score, risk_level, primary_emotion, timestamp,
+                   threat_level, court_stress, social_boycott, economic_strain,
+                   sleep_quality, anxiety_level, depressive_score, somatic_panic,
+                   text, emotion_json
+            FROM entries
+            WHERE user_id = ?
+            ORDER BY timestamp ASC
+        """, (uid,))
+        entries = [dict(r) for r in cur.fetchall()]
+
+        if entries:
+            latest = entries[-1]
+            v["current_score"] = latest["distress_score"]
+            v["distress_level"] = latest["risk_level"]
+            v["primary_emotion"] = latest["primary_emotion"]
+            v["last_checkin"] = latest["timestamp"]
+
+            scores = [e["distress_score"] for e in entries if e["distress_score"] is not None]
+            if len(scores) >= 2:
+                recent = scores[-3:] if len(scores) >= 3 else scores
+                mid = len(recent) // 2
+                first_half = sum(recent[:mid + 1]) / max(1, mid + 1)
+                second_half = sum(recent[mid:]) / max(1, len(recent) - mid)
+                delta = second_half - first_half
+                if delta < -5:
+                    v["trend"] = "Improving"
+                elif delta > 5:
+                    v["trend"] = "Increasing"
+                else:
+                    v["trend"] = "Stable"
+            elif len(scores) == 1:
+                v["trend"] = "Insufficient data"
+            else:
+                v["trend"] = "Insufficient data"
+        else:
+            v["current_score"] = None
+            v["distress_level"] = None
+            v["primary_emotion"] = None
+            v["last_checkin"] = None
+            v["trend"] = "No data"
+
+    conn.close()
+    return victims
+
+
+def get_victim_wellbeing_detail(victim_id):
+    """Return detailed wellbeing data for a single victim including full distress history."""
+    conn = connect_db()
+    cur = conn.cursor()
+
+    cur.execute("SELECT user_id, name, case_id, state, district FROM users WHERE user_id = ? AND role = 'victim'", (victim_id,))
+    victim = cur.fetchone()
+    if not victim:
+        conn.close()
+        return None
+    victim = dict(victim)
+
+    cur.execute("""
+        SELECT a.counsellor_id, c.name as counsellor_name, c.phone as counsellor_phone,
+               c.email as counsellor_email, a.assigned_date
+        FROM assignments a
+        LEFT JOIN users c ON a.counsellor_id = c.user_id
+        WHERE a.victim_id = ? AND a.status = 'ACTIVE'
+        ORDER BY a.assigned_date DESC LIMIT 1
+    """, (victim_id,))
+    assign = cur.fetchone()
+    victim["assigned_counsellor"] = dict(assign) if assign else None
+
+    cur.execute("""
+        SELECT distress_score, risk_level, primary_emotion, timestamp,
+               threat_level, court_stress, social_boycott, economic_strain,
+               sleep_quality, anxiety_level, depressive_score, somatic_panic,
+               voice_stress_score, text, emotion_json, xai_json, interventions_json,
+               case_category, case_stage
+        FROM entries
+        WHERE user_id = ?
+        ORDER BY timestamp ASC
+    """, (victim_id,))
+    entries = [dict(r) for r in cur.fetchall()]
+
+    for e in entries:
+        for field in ["emotion_json", "xai_json", "interventions_json"]:
+            if e.get(field):
+                try:
+                    e[field] = json.loads(e[field])
+                except (json.JSONDecodeError, TypeError):
+                    pass
+
+    victim["history"] = entries
+
+    scores = [e["distress_score"] for e in entries if e["distress_score"] is not None]
+    if len(scores) >= 2:
+        recent = scores[-3:] if len(scores) >= 3 else scores
+        mid = len(recent) // 2
+        first_half = sum(recent[:mid + 1]) / max(1, mid + 1)
+        second_half = sum(recent[mid:]) / max(1, len(recent) - mid)
+        delta = second_half - first_half
+        if delta < -5:
+            victim["trend"] = "Improving"
+            victim["trend_direction"] = "down"
+        elif delta > 5:
+            victim["trend"] = "Increasing"
+            victim["trend_direction"] = "up"
+        else:
+            victim["trend"] = "Stable"
+            victim["trend_direction"] = "stable"
+    elif len(scores) == 1:
+        victim["trend"] = "Insufficient data"
+        victim["trend_direction"] = "unknown"
+    else:
+        victim["trend"] = "Insufficient data"
+        victim["trend_direction"] = "unknown"
+
+    conn.close()
+    return victim
+
+
 if __name__ == "__main__":
     init_db()
     print("Database initialized successfully with updated multi-factor schema & pre-seeded data.")

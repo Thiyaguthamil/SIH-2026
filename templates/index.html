@@ -447,11 +447,13 @@
             </div>
         </div>
 
-        <!-- Panic / Stealth Mode Button -->
-        <button onclick="enterStealth()" class="w-full bg-red-700 hover:bg-red-800 text-white py-2.5 rounded-xl text-xs font-bold tracking-wider hover:scale-[1.02] active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 mb-2">
-            <span class="material-symbols-outlined text-[18px]">security</span>
-            <span>QUICK EXIT (Stealth Mode)</span>
-        </button>
+        <!-- Panic / Stealth Mode Button (Victim Only) -->
+        <div class="victim-only">
+            <button onclick="enterStealth()" class="w-full bg-red-700 hover:bg-red-800 text-white py-2.5 rounded-xl text-xs font-bold tracking-wider hover:scale-[1.02] active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 mb-2">
+                <span class="material-symbols-outlined text-[18px]">security</span>
+                <span>QUICK EXIT (Stealth Mode)</span>
+            </button>
+        </div>
 
         <!-- Navigation Links Container -->
         <ul id="navList" class="flex flex-col gap-1.5 flex-1 text-sm font-medium">
@@ -536,6 +538,12 @@
                 <a data-tab="assignment_management" onclick="showTab('assignment_management')" class="nav-link flex items-center gap-3 px-3.5 py-2.5 text-slate-600 rounded-xl hover:bg-slate-100 transition-all cursor-pointer">
                     <span class="material-symbols-outlined text-[20px]">assignment_ind</span>
                     <span>Assignments</span>
+                </a>
+            </li>
+            <li class="state-officer-only hidden">
+                <a data-tab="victim_wellbeing" onclick="showTab('victim_wellbeing')" class="nav-link flex items-center gap-3 px-3.5 py-2.5 text-slate-600 rounded-xl hover:bg-slate-100 transition-all cursor-pointer">
+                    <span class="material-symbols-outlined text-[20px]">favorite</span>
+                    <span>Victim Wellbeing</span>
                 </a>
             </li>
 
@@ -1296,6 +1304,136 @@
             </div>
             <!-- ================= /TAB: ASSIGNMENT MANAGEMENT ================= -->
 
+            <!-- ================= TAB: VICTIM WELLBEING (STATE OFFICER) ================= -->
+            <div id="tab-victim_wellbeing" class="tab-content space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-bold text-primary">Victim Wellbeing Overview</h2>
+                        <p class="text-xs text-slate-500">Monitor distress levels, trends, and recent check-in status for all victims in your jurisdiction.</p>
+                    </div>
+                    <button onclick="loadVictimWellbeing()" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
+                        <span class="material-symbols-outlined text-sm">refresh</span>
+                        Refresh
+                    </button>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3" id="wbSummaryCards">
+                    <div class="glass-panel rounded-2xl p-3 border-l-4 border-slate-600">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase">Total Victims</p>
+                        <p id="wbTotal" class="text-2xl font-black text-primary">--</p>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-3 border-l-4 border-green-600">
+                        <p class="text-[10px] font-bold text-green-600 uppercase">Stable</p>
+                        <p id="wbStable" class="text-2xl font-black text-green-700">0</p>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-3 border-l-4 border-blue-600">
+                        <p class="text-[10px] font-bold text-blue-600 uppercase">Watch</p>
+                        <p id="wbWatch" class="text-2xl font-black text-blue-700">0</p>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-3 border-l-4 border-orange-500">
+                        <p class="text-[10px] font-bold text-orange-500 uppercase">Elevated</p>
+                        <p id="wbElevated" class="text-2xl font-black text-orange-600">0</p>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-3 border-l-4 border-red-500">
+                        <p class="text-[10px] font-bold text-red-500 uppercase">High Concern</p>
+                        <p id="wbHighConcern" class="text-2xl font-black text-red-600">0</p>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-3 border-l-4 border-red-700">
+                        <p class="text-[10px] font-bold text-red-700 uppercase">Critical</p>
+                        <p id="wbCritical" class="text-2xl font-black text-red-800">0</p>
+                    </div>
+                    <div class="glass-panel rounded-2xl p-3 border-l-4 border-slate-400">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase">Unassessed</p>
+                        <p id="wbUnassessed" class="text-2xl font-black text-slate-500">0</p>
+                    </div>
+                </div>
+
+                <!-- Filters & Search -->
+                <div class="glass-panel rounded-2xl p-4 border border-slate-200">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Search Victim</label>
+                            <input id="wbSearchName" type="text" placeholder="Name, Case ID..." oninput="filterVictimWellbeing()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-primary focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">District</label>
+                            <select id="wbFilterDistrict" onchange="filterVictimWellbeing()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-primary">
+                                <option value="">All Districts</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Counsellor</label>
+                            <select id="wbFilterCounsellor" onchange="filterVictimWellbeing()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-primary">
+                                <option value="">All Counsellors</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Distress Level</label>
+                            <select id="wbFilterLevel" onchange="filterVictimWellbeing()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-primary">
+                                <option value="">All Levels</option>
+                                <option value="STABLE">Stable</option>
+                                <option value="WATCH">Watch</option>
+                                <option value="ELEVATED">Elevated</option>
+                                <option value="HIGH CONCERN">High Concern</option>
+                                <option value="CRITICAL">Critical</option>
+                                <option value="unassessed">Unassessed</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Trend</label>
+                            <select id="wbFilterTrend" onchange="filterVictimWellbeing()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:ring-2 focus:ring-primary">
+                                <option value="">All Trends</option>
+                                <option value="Improving">Improving</option>
+                                <option value="Stable">Stable</option>
+                                <option value="Increasing">Increasing</option>
+                                <option value="Insufficient data">Insufficient data</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-200">
+                        <div class="flex items-center gap-2">
+                            <label class="text-[10px] font-bold text-slate-500 uppercase">Sort by:</label>
+                            <select id="wbSortBy" onchange="filterVictimWellbeing()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-semibold focus:ring-2 focus:ring-primary">
+                                <option value="highest_distress">Highest Distress</option>
+                                <option value="lowest_distress">Lowest Distress</option>
+                                <option value="recent_checkin">Most Recent Check-in</option>
+                                <option value="name">Name (A-Z)</option>
+                            </select>
+                        </div>
+                        <span id="wbResultCount" class="text-[11px] font-semibold text-slate-500"></span>
+                    </div>
+                </div>
+
+                <!-- Victim Wellbeing Table -->
+                <div class="glass-panel rounded-3xl overflow-hidden border border-slate-200">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs">
+                            <thead class="bg-slate-100">
+                                <tr>
+                                    <th class="py-3 px-4 text-left font-bold text-slate-600">Victim</th>
+                                    <th class="py-3 px-4 text-left font-bold text-slate-600">Case ID</th>
+                                    <th class="py-3 px-4 text-left font-bold text-slate-600">District</th>
+                                    <th class="py-3 px-4 text-left font-bold text-slate-600">Counsellor</th>
+                                    <th class="py-3 px-4 text-left font-bold text-slate-600">Score</th>
+                                    <th class="py-3 px-4 text-left font-bold text-slate-600">Level</th>
+                                    <th class="py-3 px-4 text-left font-bold text-slate-600">Trend</th>
+                                    <th class="py-3 px-4 text-left font-bold text-slate-600">Last Check-in</th>
+                                    <th class="py-3 px-4 text-left font-bold text-slate-600">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wbTableBody" class="divide-y divide-slate-100">
+                                <tr><td colspan="9" class="py-12 text-center text-slate-400">
+                                    <div class="loading-spinner mx-auto mb-2"></div>
+                                    Loading victim wellbeing data...
+                                </td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- ================= /TAB: VICTIM WELLBEING ================= -->
+
             <!-- ================= TAB 8: HELPLINES ================= -->
             <div id="tab-helplines" class="tab-content space-y-6">
                 <div>
@@ -1842,25 +1980,7 @@ function applyUserRoleUI() {
 }
 
 // ---------- Tab Navigation ----------
-function showTab(tabId) {
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-    const target = document.getElementById('tab-' + tabId);
-    if (target) target.classList.add('active');
-
-    document.querySelectorAll('.nav-link').forEach(el => {
-        el.classList.toggle('nav-active', el.dataset.tab === tabId);
-    });
-
-    if (tabId === 'my_case') loadMyCase();
-    if (tabId === 'my_cases') loadMyCases();
-    if (tabId === 'behavioural_view') { loadPatientOptions().then(() => loadBehaviouralData()); }
-    if (tabId === 'longitudinal') { loadPatientOptions().then(() => loadLongitudinalCharts()); }
-    if (tabId === 'clinical_command') refreshCounsellorData();
-    if (tabId === 'state_dashboard') refreshStateOfficerDashboard();
-    if (tabId === 'victim_management') loadVictimManagement();
-    if (tabId === 'counsellor_management') loadCounsellorManagement();
-    if (tabId === 'assignment_management') loadAssignmentManagement();
-}
+// showTab is defined later in the Victim Wellbeing section
 
 // ---------- Stealth Mode ----------
 function enterStealth() { document.getElementById('stealthOverlay').classList.remove('hidden'); }
@@ -2361,8 +2481,12 @@ async function startBoxBreathing() {
 async function loadMyCase() {
     showLoading('myCaseContent', 'Loading your case details...');
     try {
-        const res = await fetch(`${BACKEND_URL}/get_user_analytics/${currentUser.user_id}`);
-        const data = await res.json();
+        const [analyticsRes, counsellorRes] = await Promise.all([
+            fetch(`${BACKEND_URL}/get_user_analytics/${currentUser.user_id}`),
+            fetch(`${BACKEND_URL}/api/my_counsellor/${currentUser.user_id}`)
+        ]);
+        const data = await analyticsRes.json();
+        const counsellor = await counsellorRes.json();
         
         if (data.error) {
             showError('myCaseContent', data.error);
@@ -2381,6 +2505,25 @@ async function loadMyCase() {
         
         const lastEntryDate = latest ? new Date(latest.timestamp).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No entries yet';
         const avgScore = behavioural.avg_distress || (latest ? latest.distress_score : '--');
+        
+        // Build counsellor card using assignment data, fallback to contacts table
+        let counsellorName = 'Awaiting Assignment';
+        let counsellorPhone = '--';
+        let counsellorEmail = '--';
+        let counsellorEmergency = '--';
+
+        if (counsellor && counsellor.name) {
+            counsellorName = counsellor.name;
+            counsellorPhone = counsellor.phone || '--';
+            counsellorEmail = counsellor.email || '--';
+            counsellorEmergency = contact.district_officer_contact || '--';
+        } else if (contact.contact_name) {
+            // Fallback to contacts table if no assignment exists
+            counsellorName = contact.contact_name;
+            counsellorPhone = contact.contact_phone || '--';
+            counsellorEmail = contact.contact_email || '--';
+            counsellorEmergency = contact.district_officer_contact || '--';
+        }
         
         document.getElementById('myCaseContent').innerHTML = `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2405,10 +2548,10 @@ async function loadMyCase() {
                         Your Counsellor
                     </h4>
                     <div class="space-y-2 text-xs">
-                        <div class="flex justify-between"><span class="text-slate-500">Name</span><span class="font-bold text-slate-800">${esc(contact.name) || 'Awaiting Assignment'}</span></div>
-                        <div class="flex justify-between"><span class="text-slate-500">Phone</span><span class="font-bold text-slate-800">${esc(contact.phone) || '--'}</span></div>
-                        <div class="flex justify-between"><span class="text-slate-500">Email</span><span class="font-bold text-slate-800 text-[10px]">${esc(contact.email) || '--'}</span></div>
-                        <div class="flex justify-between"><span class="text-slate-500">Emergency</span><span class="font-bold text-slate-800">${esc(contact.district_officer) || '--'}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Name</span><span class="font-bold text-slate-800">${esc(counsellorName)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Phone</span><span class="font-bold text-slate-800">${esc(counsellorPhone)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Email</span><span class="font-bold text-slate-800 text-[10px]">${esc(counsellorEmail)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Emergency</span><span class="font-bold text-slate-800">${esc(counsellorEmergency)}</span></div>
                     </div>
                 </div>
             </div>
@@ -3029,6 +3172,402 @@ async function submitReassign(victimId) {
 function closeModal(id) {
     const el = document.getElementById(id);
     if (el) el.remove();
+}
+
+// ================= VICTIM WELLBEING (STATE OFFICER OVERSIGHT) =================
+let victimWellbeingData = [];
+let victimWellbeingChart = null;
+
+function showTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    const target = document.getElementById('tab-' + tabId);
+    if (target) target.classList.add('active');
+
+    document.querySelectorAll('.nav-link').forEach(el => {
+        el.classList.toggle('nav-active', el.dataset.tab === tabId);
+    });
+
+    if (tabId === 'my_case') loadMyCase();
+    if (tabId === 'my_cases') loadMyCases();
+    if (tabId === 'behavioural_view') { loadPatientOptions().then(() => loadBehaviouralData()); }
+    if (tabId === 'longitudinal') { loadPatientOptions().then(() => loadLongitudinalCharts()); }
+    if (tabId === 'clinical_command') refreshCounsellorData();
+    if (tabId === 'state_dashboard') refreshStateOfficerDashboard();
+    if (tabId === 'victim_management') loadVictimManagement();
+    if (tabId === 'counsellor_management') loadCounsellorManagement();
+    if (tabId === 'assignment_management') loadAssignmentManagement();
+    if (tabId === 'victim_wellbeing') loadVictimWellbeing();
+}
+
+async function loadVictimWellbeing() {
+    const tbody = document.getElementById('wbTableBody');
+    tbody.innerHTML = '<tr><td colspan="9" class="py-12 text-center text-slate-400"><div class="loading-spinner mx-auto mb-2"></div>Loading victim wellbeing data...</td></tr>';
+
+    try {
+        const res = await fetch(`${BACKEND_URL}/api/state_officer/victim_wellbeing`);
+        victimWellbeingData = await res.json();
+        populateWellbeingFilters(victimWellbeingData);
+        filterVictimWellbeing();
+    } catch (e) {
+        console.error("Victim wellbeing load error:", e);
+        tbody.innerHTML = '<tr><td colspan="9" class="py-12 text-center text-red-400">Failed to load wellbeing data. Please try again.</td></tr>';
+    }
+}
+
+function populateWellbeingFilters(data) {
+    const districts = [...new Set(data.map(v => v.district).filter(Boolean))];
+    const counsellors = [...new Set(data.map(v => v.assigned_counsellor).filter(Boolean))];
+
+    const dSel = document.getElementById('wbFilterDistrict');
+    const dOpts = dSel.querySelectorAll('option:not(:first-child)');
+    dOpts.forEach(o => o.remove());
+    districts.sort().forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d;
+        opt.textContent = d;
+        dSel.appendChild(opt);
+    });
+
+    const cSel = document.getElementById('wbFilterCounsellor');
+    const cOpts = cSel.querySelectorAll('option:not(:first-child)');
+    cOpts.forEach(o => o.remove());
+    counsellors.sort().forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        cSel.appendChild(opt);
+    });
+}
+
+function filterVictimWellbeing() {
+    const search = (document.getElementById('wbSearchName')?.value || '').toLowerCase();
+    const district = document.getElementById('wbFilterDistrict')?.value || '';
+    const counsellor = document.getElementById('wbFilterCounsellor')?.value || '';
+    const level = document.getElementById('wbFilterLevel')?.value || '';
+    const trend = document.getElementById('wbFilterTrend')?.value || '';
+    const sortBy = document.getElementById('wbSortBy')?.value || 'highest_distress';
+
+    let filtered = victimWellbeingData.filter(v => {
+        const matchesSearch = !search || 
+            (v.name || '').toLowerCase().includes(search) ||
+            (v.case_id || '').toLowerCase().includes(search);
+        const matchesDistrict = !district || v.district === district;
+        const matchesCounsellor = !counsellor || v.assigned_counsellor === counsellor;
+        const matchesLevel = !level || 
+            (level === 'unassessed' ? v.current_score === null : v.distress_level === level);
+        const matchesTrend = !trend || v.trend === trend;
+        return matchesSearch && matchesDistrict && matchesCounsellor && matchesLevel && matchesTrend;
+    });
+
+    // Sort
+    filtered.sort((a, b) => {
+        if (sortBy === 'highest_distress') return (b.current_score ?? -1) - (a.current_score ?? -1);
+        if (sortBy === 'lowest_distress') return (a.current_score ?? 101) - (b.current_score ?? 101);
+        if (sortBy === 'recent_checkin') return (b.last_checkin || '').localeCompare(a.last_checkin || '');
+        if (sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
+        return 0;
+    });
+
+    updateWellbeingSummaryCards(victimWellbeingData);
+    renderWellbeingTable(filtered);
+}
+
+function updateWellbeingSummaryCards(data) {
+    const total = data.length;
+    let stable = 0, watch = 0, elevated = 0, highConcern = 0, critical = 0, unassessed = 0;
+
+    data.forEach(v => {
+        if (v.current_score === null) { unassessed++; return; }
+        const s = v.current_score;
+        if (s <= 24) stable++;
+        else if (s <= 49) watch++;
+        else if (s <= 74) elevated++;
+        else if (s <= 84) highConcern++;
+        else critical++;
+    });
+
+    document.getElementById('wbTotal').textContent = total;
+    document.getElementById('wbStable').textContent = stable;
+    document.getElementById('wbWatch').textContent = watch;
+    document.getElementById('wbElevated').textContent = elevated;
+    document.getElementById('wbHighConcern').textContent = highConcern;
+    document.getElementById('wbCritical').textContent = critical;
+    document.getElementById('wbUnassessed').textContent = unassessed;
+}
+
+function renderWellbeingTable(data) {
+    const tbody = document.getElementById('wbTableBody');
+    document.getElementById('wbResultCount').textContent = `${data.length} victim${data.length !== 1 ? 's' : ''} found`;
+
+    if (data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-12 text-center text-slate-400"><span class="material-symbols-outlined text-3xl mb-2">inbox</span><p>No victims match the current filters.</p></td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = data.map(v => {
+        const score = v.current_score;
+        const level = v.distress_level || 'N/A';
+        const trend = v.trend || 'No data';
+        const lastCheckin = v.last_checkin ? new Date(v.last_checkin).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No recent check-in';
+        const counsellor = v.assigned_counsellor || 'Awaiting Assignment';
+
+        // Score styling
+        let scoreColor = 'text-slate-500';
+        let scoreBg = 'bg-slate-100';
+        let levelBadgeClass = 'bg-slate-100 text-slate-600';
+        let rowHighlight = '';
+        if (score !== null) {
+            if (score <= 24) { scoreColor = 'text-green-700'; scoreBg = 'bg-green-50'; levelBadgeClass = 'bg-green-100 text-green-700'; }
+            else if (score <= 49) { scoreColor = 'text-blue-700'; scoreBg = 'bg-blue-50'; levelBadgeClass = 'bg-blue-100 text-blue-700'; }
+            else if (score <= 74) { scoreColor = 'text-orange-600'; scoreBg = 'bg-orange-50'; levelBadgeClass = 'bg-orange-100 text-orange-700'; }
+            else if (score <= 84) { scoreColor = 'text-red-600'; scoreBg = 'bg-red-50'; levelBadgeClass = 'bg-red-100 text-red-700'; rowHighlight = 'bg-red-50/40'; }
+            else { scoreColor = 'text-red-800'; scoreBg = 'bg-red-100'; levelBadgeClass = 'bg-red-200 text-red-900 font-black animate-pulse'; rowHighlight = 'bg-red-50/60'; }
+        }
+
+        // Trend styling
+        let trendIcon = '—';
+        let trendColor = 'text-slate-500';
+        if (trend === 'Improving') { trendIcon = '↓ Improving'; trendColor = 'text-green-700'; }
+        else if (trend === 'Increasing') { trendIcon = '↑ Increasing'; trendColor = 'text-red-700'; }
+        else if (trend === 'Stable') { trendIcon = '→ Stable'; trendColor = 'text-blue-700'; }
+        else if (trend === 'Insufficient data') { trendIcon = 'Insufficient data'; trendColor = 'text-slate-400'; }
+        else if (trend === 'No data') { trendIcon = 'No data'; trendColor = 'text-slate-400'; }
+
+        return `
+            <tr class="hover:bg-slate-50 transition-colors ${rowHighlight}">
+                <td class="py-3 px-4">
+                    <p class="font-bold text-slate-800">${esc(v.name)}</p>
+                    <p class="text-[10px] text-slate-500">${esc(v.state || '')}</p>
+                </td>
+                <td class="py-3 px-4 text-slate-600">${esc(v.case_id || 'N/A')}</td>
+                <td class="py-3 px-4 text-slate-600">${esc(v.district || 'N/A')}</td>
+                <td class="py-3 px-4">
+                    ${v.assigned_counsellor 
+                        ? `<span class="font-semibold text-purple-700">${esc(v.assigned_counsellor)}</span>`
+                        : `<span class="text-amber-600 font-bold">Awaiting Assignment</span>`
+                    }
+                </td>
+                <td class="py-3 px-4">
+                    ${score !== null 
+                        ? `<div class="flex items-center gap-2">
+                            <div class="w-16 bg-slate-200 rounded-full h-2 flex-shrink-0">
+                                <div class="h-2 rounded-full ${score <= 24 ? 'bg-green-500' : score <= 49 ? 'bg-blue-500' : score <= 74 ? 'bg-orange-500' : 'bg-red-600'}" style="width: ${Math.min(100, Math.max(0, score))}%"></div>
+                            </div>
+                            <span class="font-black ${scoreColor}">${score}<span class="font-normal text-slate-400"> / 100</span></span>
+                           </div>`
+                        : '<span class="text-slate-400 font-medium">Unassessed</span>'
+                    }
+                </td>
+                <td class="py-3 px-4">
+                    ${score !== null 
+                        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${levelBadgeClass}">${esc(level)}</span>`
+                        : '<span class="text-slate-400">—</span>'
+                    }
+                </td>
+                <td class="py-3 px-4">
+                    <span class="font-semibold text-[11px] ${trendColor}">${trendIcon}</span>
+                </td>
+                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${lastCheckin}</td>
+                <td class="py-3 px-4">
+                    <button onclick="openVictimWellbeingDetail('${esc(v.user_id)}')" class="px-3 py-1.5 bg-primary hover:bg-primary-hover text-white rounded-lg text-[11px] font-bold transition-all flex items-center gap-1">
+                        <span class="material-symbols-outlined text-sm">visibility</span>
+                        View
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+async function openVictimWellbeingDetail(victimId) {
+    // Create modal
+    const modalHtml = `
+        <div id="victimWellbeingModal" class="fixed inset-0 z-[160] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="glass-panel rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+                <div class="sticky top-0 bg-white/95 backdrop-blur-sm z-10 flex items-center justify-between p-5 border-b border-slate-200 rounded-t-3xl">
+                    <h3 class="text-lg font-bold text-primary flex items-center gap-2">
+                        <span class="material-symbols-outlined text-blue-600">favorite</span>
+                        Victim Wellbeing Details
+                    </h3>
+                    <button onclick="closeModal('victimWellbeingModal')" class="text-slate-400 hover:text-slate-700 p-1">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+                <div id="victimWellbeingDetailContent" class="p-5 space-y-5">
+                    <div class="text-center py-12 text-slate-400">
+                        <div class="loading-spinner mx-auto mb-3"></div>
+                        <p class="text-sm">Loading victim wellbeing details...</p>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+    try {
+        const res = await fetch(`${BACKEND_URL}/api/state_officer/victim/${victimId}/wellbeing`);
+        const data = await res.json();
+        if (data.error) {
+            document.getElementById('victimWellbeingDetailContent').innerHTML = `<div class="text-center py-8 text-red-400"><p>${esc(data.error)}</p></div>`;
+            return;
+        }
+        renderVictimWellbeingDetail(data);
+    } catch (e) {
+        document.getElementById('victimWellbeingDetailContent').innerHTML = `<div class="text-center py-8 text-red-400"><p>Failed to load details.</p></div>`;
+    }
+}
+
+function renderVictimWellbeingDetail(v) {
+    const content = document.getElementById('victimWellbeingDetailContent');
+    const history = v.history || [];
+    const scores = history.map(h => h.distress_score).filter(s => s !== null);
+    const latest = history.length > 0 ? history[history.length - 1] : null;
+    const counsellor = v.assigned_counsellor;
+
+    // Trend display
+    let trendBadge = '';
+    if (v.trend === 'Improving') trendBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-green-100 text-green-700">↓ Improving</span>';
+    else if (v.trend === 'Increasing') trendBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-700">↑ Increasing</span>';
+    else if (v.trend === 'Stable') trendBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-700">→ Stable</span>';
+    else trendBadge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500">Insufficient data</span>';
+
+    let html = `
+        <!-- Current Status -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
+                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-blue-600">info</span>
+                    Current Status
+                </h4>
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-500">Victim</span><span class="font-bold text-slate-800">${esc(v.name)}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Case ID</span><span class="font-bold text-slate-800">${esc(v.case_id || 'N/A')}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">State</span><span class="font-bold text-slate-800">${esc(v.state || 'N/A')}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">District</span><span class="font-bold text-slate-800">${esc(v.district || 'N/A')}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Assigned Counsellor</span><span class="font-bold ${counsellor ? 'text-purple-700' : 'text-amber-600'}">${counsellor ? esc(counsellor.counsellor_name) : 'Awaiting Assignment'}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Last Assessment</span><span class="font-bold text-slate-800">${latest ? new Date(latest.timestamp).toLocaleString('en-IN') : 'N/A'}</span></div>
+                </div>
+            </div>
+            <div class="space-y-4">
+                <div class="p-4 ${latest ? (latest.distress_score >= 75 ? 'bg-red-50 border-red-200' : latest.distress_score >= 50 ? 'bg-orange-50 border-orange-200' : 'bg-green-50 border-green-200') : 'bg-slate-50 border-slate-200'} border rounded-2xl">
+                    <p class="text-[10px] font-bold text-slate-500 uppercase mb-1">Current Distress Score</p>
+                    <div class="flex items-end gap-2">
+                        <p class="text-4xl font-black ${latest ? (latest.distress_score >= 75 ? 'text-red-700' : latest.distress_score >= 50 ? 'text-orange-600' : 'text-green-700') : 'text-slate-400'}">${latest ? latest.distress_score : '--'}</p>
+                        <p class="text-sm text-slate-400 mb-1">/ 100</p>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5 mt-2">
+                        <div class="h-2.5 rounded-full ${latest && latest.distress_score <= 24 ? 'bg-green-500' : latest && latest.distress_score <= 49 ? 'bg-blue-500' : latest && latest.distress_score <= 74 ? 'bg-orange-500' : 'bg-red-600'}" style="width: ${latest ? Math.min(100, Math.max(0, latest.distress_score)) : 0}%"></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="p-3 bg-white border border-slate-200 rounded-xl">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase">Level</p>
+                        <p class="text-sm font-black ${latest && latest.distress_score >= 75 ? 'text-red-700' : latest && latest.distress_score >= 50 ? 'text-orange-600' : 'text-green-700'}">${latest ? esc(latest.risk_level) : 'N/A'}</p>
+                    </div>
+                    <div class="p-3 bg-white border border-slate-200 rounded-xl">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase">Trend</p>
+                        <div class="mt-1">${trendBadge}</div>
+                    </div>
+                    <div class="p-3 bg-white border border-slate-200 rounded-xl">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase">Emotion</p>
+                        <p class="text-sm font-bold text-slate-800">${latest ? esc(latest.primary_emotion || 'N/A') : 'N/A'}</p>
+                    </div>
+                    <div class="p-3 bg-white border border-slate-200 rounded-xl">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase">Total Check-ins</p>
+                        <p class="text-sm font-black text-primary">${history.length}</p>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+
+    // Distress History Chart
+    if (history.length > 0) {
+        html += `
+            <div class="glass-panel rounded-2xl p-5 border border-slate-200">
+                <h4 class="text-sm font-bold text-primary mb-3">Distress Score Over Time</h4>
+                <canvas id="victimWellbeingLineChart" height="160"></canvas>
+            </div>`;
+    }
+
+    // Recent Check-ins Table
+    html += `
+        <div class="glass-panel rounded-2xl p-5 border border-slate-200">
+            <h4 class="text-sm font-bold text-primary mb-3">Recent Check-ins</h4>
+            ${history.length > 0 ? `
+                <div class="overflow-x-auto">
+                    <table class="w-full text-[11px]">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-slate-200">
+                                <th class="py-2 pr-3 text-left font-semibold">Timestamp</th>
+                                <th class="py-2 pr-3 text-left font-semibold">Score</th>
+                                <th class="py-2 pr-3 text-left font-semibold">Level</th>
+                                <th class="py-2 pr-3 text-left font-semibold">Emotion</th>
+                                <th class="py-2 pr-3 text-left font-semibold">Threat</th>
+                                <th class="py-2 pr-3 text-left font-semibold">Court</th>
+                                <th class="py-2 pr-3 text-left font-semibold">Boycott</th>
+                                <th class="py-2 text-left font-semibold">Journal Excerpt</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${history.slice().reverse().slice(0, 10).map(h => {
+                                const s = h.distress_score;
+                                const sColor = s >= 75 ? 'text-red-700' : s >= 50 ? 'text-orange-600' : s >= 25 ? 'text-blue-700' : 'text-green-700';
+                                return `
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="py-2 pr-3 whitespace-nowrap">${h.timestamp || '-'}</td>
+                                        <td class="py-2 pr-3 font-black ${sColor}">${s != null ? s + '/100' : '-'}</td>
+                                        <td class="py-2 pr-3 font-semibold">${esc(h.risk_level || '-')}</td>
+                                        <td class="py-2 pr-3">${esc(h.primary_emotion || '-')}</td>
+                                        <td class="py-2 pr-3">${h.threat_level != null ? h.threat_level + '/10' : '-'}</td>
+                                        <td class="py-2 pr-3">${h.court_stress != null ? h.court_stress + '/10' : '-'}</td>
+                                        <td class="py-2 pr-3">${h.social_boycott != null ? h.social_boycott + '/10' : '-'}</td>
+                                        <td class="py-2 max-w-[200px] truncate text-slate-600">${h.text ? esc(h.text) : 'No journal'}</td>
+                                    </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            ` : '<p class="text-center text-slate-400 py-6">No distress history available</p>'}
+        </div>`;
+
+    content.innerHTML = html;
+
+    // Render Chart.js line chart if history exists
+    if (history.length > 0) {
+        const ctx = document.getElementById('victimWellbeingLineChart');
+        if (ctx) {
+            if (victimWellbeingChart) { victimWellbeingChart.destroy(); victimWellbeingChart = null; }
+            victimWellbeingChart = new Chart(ctx.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: history.map(h => h.timestamp ? h.timestamp.split(' ')[0] : ''),
+                    datasets: [{
+                        label: 'Distress Score',
+                        data: history.map(h => h.distress_score),
+                        borderColor: '#1d2b3e',
+                        backgroundColor: 'rgba(29, 43, 62, 0.08)',
+                        tension: 0.3,
+                        fill: true,
+                        pointRadius: 5,
+                        pointBackgroundColor: history.map(h => {
+                            const s = h.distress_score;
+                            if (s >= 85) return '#dc2626';
+                            if (s >= 75) return '#ef4444';
+                            if (s >= 50) return '#f97316';
+                            if (s >= 25) return '#3b82f6';
+                            return '#22c55e';
+                        })
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: { y: { min: 0, max: 100, ticks: { stepSize: 10 } } },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+    }
 }
 </script>
 

@@ -14,7 +14,9 @@ from database import (
     get_contact, get_all_alerts, get_all_users, get_district_dashboard_data,
     resolve_alert, get_all_assignments, assign_counsellor, get_unassigned_victims,
     get_counsellor_workload, get_state_officer_dashboard,
-    create_victim_account, create_counsellor_account, check_username_available
+    create_victim_account, create_counsellor_account, check_username_available,
+    get_assigned_counsellor_for_victim,
+    get_victim_wellbeing_overview, get_victim_wellbeing_detail
 )
 import traceback
 
@@ -269,6 +271,17 @@ def get_analytics(user_id):
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+@app.route("/api/my_counsellor/<victim_id>", methods=["GET"])
+def get_my_counsellor(victim_id):
+    """Return the active assigned counsellor's details for a victim."""
+    try:
+        counsellor = get_assigned_counsellor_for_victim(victim_id)
+        if counsellor:
+            return jsonify(counsellor)
+        return jsonify(None)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
 @app.route("/get_district_dashboard", methods=["GET"])
 def district_dashboard_route():
     try:
@@ -397,6 +410,28 @@ def state_officer_victims():
                 v["assignment_id"] = None
         return jsonify({"all_victims": all_victims, "unassigned": unassigned})
     except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/state_officer/victim_wellbeing", methods=["GET"])
+def state_officer_victim_wellbeing():
+    """Return overview of all victims with distress scores, levels, trends, and counsellor info."""
+    try:
+        data = get_victim_wellbeing_overview()
+        return jsonify(data)
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/state_officer/victim/<victim_id>/wellbeing", methods=["GET"])
+def state_officer_victim_wellbeing_detail(victim_id):
+    """Return detailed wellbeing data for a single victim."""
+    try:
+        data = get_victim_wellbeing_detail(victim_id)
+        if data is None:
+            return jsonify({"error": "Victim not found"}), 404
+        return jsonify(data)
+    except Exception as e:
+        traceback.print_exc()
         return jsonify({"error": str(e)}), 500
 
 if __name__ == "__main__":
